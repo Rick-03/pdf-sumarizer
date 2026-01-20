@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import ReactMarkdown from 'react-markdown';
 import { cn } from "@/lib/utils";
 
 interface SummaryDisplayProps {
@@ -31,7 +32,7 @@ export default function SummaryDisplay({
         ) : (
           <div className="prose prose-sm max-w-none dark:prose-invert">
             <p className="text-foreground whitespace-pre-wrap leading-relaxed">
-              {summary}
+              <ReactMarkdown>{summary}</ReactMarkdown>
             </p>
           </div>
         )}

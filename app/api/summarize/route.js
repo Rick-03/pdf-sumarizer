@@ -1,3 +1,4 @@
+
 import OpenAI from "openai";
 import PDFParser from "pdf2json";
 
@@ -39,7 +40,7 @@ export async function POST(req) {
                 },
                 {
                     role: "user",
-                    content: `Summarize the following text: ${extractedText.substring(0, 12000)}`
+                    content: `Summarize the following text and please provide the summary only and remove the think part: ${extractedText.substring(0, 12000)}`
                 }
             ],
             temperature: 0.3,

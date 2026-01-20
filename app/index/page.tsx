@@ -107,7 +107,7 @@ const Index = () => {
         </div>
 
         <div className="space-y-8">
-          {/* Custom Dark Uploader container */}
+
           <div className="bg-slate-900/50 border-2 border-dashed border-slate-700 p-8 rounded-3xl hover:border-blue-500/50 transition-colors">
             <PDFUploader selectedFile={selectedFile} onFileSelect={setSelectedFile} />
           </div>
@@ -136,7 +136,7 @@ const Index = () => {
           )}
         </div>
 
-        {/* Dark Summary Display */}
+
         <div className="mt-16 rounded-3xl overflow-hidden border border-slate-800 bg-slate-900/30">
           <SummaryDisplay summary={summary} isLoading={isLoading} />
         </div>
