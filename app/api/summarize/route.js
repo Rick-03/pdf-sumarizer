@@ -1,6 +1,7 @@
-
 import OpenAI from "openai";
 import PDFParser from "pdf2json";
+import dbConnect from "@/lib/mongodb";
+import Summary from "@/lib/models/Summary";
 
 // Initialize Nebius client (OpenAI-compatible)
 const client = new OpenAI({
@@ -14,6 +15,7 @@ export async function POST(req) {
     try {
         const formData = await req.formData();
         const file = formData.get("file");
+        const clerkId = formData.get("clerkId");
         if (!file) return Response.json({ error: "No file provided" }, { status: 400 });
 
         const buffer = Buffer.from(await file.arrayBuffer());
@@ -46,7 +48,19 @@ export async function POST(req) {
             temperature: 0.3,
         });
 
-        return Response.json({ summary: response.choices[0].message.content });
+        const rawSummary = response.choices[0].message.content;
+        const cleanSummary = rawSummary.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+
+        if (clerkId) {
+            await dbConnect();
+            await Summary.create({
+                clerkId,
+                fileName: file.name,
+                summaryText: cleanSummary,
+            });
+        }
+
+        return Response.json({ summary: cleanSummary });
 
     } catch (error) {
         console.error("Nebius/PDF Error:", error);

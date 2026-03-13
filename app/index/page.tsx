@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Sparkles, FileText, LogOut, User as UserIcon } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Sparkles, FileText, LogOut, User as UserIcon, Clock, ChevronRight } from "lucide-react";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import PDFUploader from "@/components/PDFUploader";
@@ -18,6 +18,30 @@ const Index = () => {
   const [summary, setSummary] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  
+  const [history, setHistory] = useState<any[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  const fetchHistory = useCallback(async (clerkId: string) => {
+    setIsLoadingHistory(true);
+    try {
+      const res = await fetch(`/api/history?clerkId=${clerkId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setHistory(data.history || []);
+      }
+    } catch (error) {
+      console.error("Failed to fetch history:", error);
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user?.id) {
+      fetchHistory(user.id);
+    }
+  }, [user?.id, fetchHistory]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -33,6 +57,9 @@ const Index = () => {
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
+      if (user?.id) {
+        formData.append("clerkId", user.id);
+      }
 
       const res = await fetch("/api/summarize", {
         method: "POST",
@@ -43,6 +70,9 @@ const Index = () => {
 
       const data = await res.json();
       setSummary(data.summary);
+      if (user?.id) {
+        fetchHistory(user.id);
+      }
     } catch (error) {
       setSummary("Error processing PDF. Please try again.");
     } finally {
@@ -140,6 +170,46 @@ const Index = () => {
         <div className="mt-16 rounded-3xl overflow-hidden border border-slate-800 bg-slate-900/30">
           <SummaryDisplay summary={summary} isLoading={isLoading} />
         </div>
+
+        {/* History Section */}
+        {history.length > 0 && (
+          <div className="mt-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <h3 className="text-xl font-semibold mb-6 text-white flex items-center gap-2">
+              <Clock className="w-5 h-5 text-blue-500" />
+              Recent Summaries
+            </h3>
+            <div className="grid gap-4">
+              {history.map((item) => (
+                <div key={item._id} className="p-5 rounded-2xl bg-slate-900/50 border border-slate-800 hover:border-slate-700 transition-colors">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3 overflow-hidden">
+                      <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
+                        <FileText className="w-4 h-4 text-blue-400" />
+                      </div>
+                      <h4 className="font-medium text-slate-200 truncate">{item.fileName}</h4>
+                    </div>
+                    <span className="text-xs text-slate-500 shrink-0">
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-400 line-clamp-2">
+                    {item.summaryText.substring(0, 150)}...
+                  </p>
+                  <Button 
+                    variant="link" 
+                    className="mt-2 text-blue-400 hover:text-blue-300 text-sm font-medium px-0 h-auto"
+                    onClick={() => {
+                      setSummary(item.summaryText);
+                      window.scrollTo({ top: 300, behavior: 'smooth' });
+                    }}
+                  >
+                    Load Summary <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </main>
 
       <footer className="py-10 text-center border-t border-slate-900">
